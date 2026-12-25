@@ -1,0 +1,12 @@
+//! Zero-`protoc` pure-Rust Protobuf and Serde contracts for `mmg.llm.v1`,
+//! `mmg.trace.v1`, and `mmg.graph.v1`.
+#![forbid(unsafe_code)]
+
+pub mod graph;
+pub mod llm;
+pub mod trace;
+
+/// Current schema version for `mmg.llm.v1.LlmRoutesConfig`.
+pub const LLM_ROUTES_VERSION: u32 = 1;
+/// Current schema version for `mmg.graph.v1.SemanticOverlay`.
+pub const GRAPH_OVERLAY_SCHEMA_VERSION: u32 = 1;

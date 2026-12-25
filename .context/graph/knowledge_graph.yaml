@@ -1,0 +1,31 @@
+version: 1
+graph_id: protos-public
+path_base: repository_root
+nodes:
+  - id: protos_public
+    path: .
+    files:
+      - Cargo.toml
+      - buf.yaml
+    related:
+      - crates_mmg_public_proto
+    tests: []
+    contracts:
+      - mmg_llm_v1
+      - mmg_trace_v1
+      - mmg_graph_v1
+  - id: crates_mmg_public_proto
+    path: crates/mmg-public-proto
+    files:
+      - crates/mmg-public-proto/Cargo.toml
+      - crates/mmg-public-proto/src/lib.rs
+      - crates/mmg-public-proto/src/llm.rs
+      - crates/mmg-public-proto/src/trace.rs
+      - crates/mmg-public-proto/src/graph.rs
+    related: []
+    tests:
+      - crates/mmg-public-proto/tests/proto_parity.rs
+    contracts:
+      - mmg_llm_v1
+      - mmg_trace_v1
+      - mmg_graph_v1

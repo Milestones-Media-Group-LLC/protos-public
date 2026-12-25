@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mmg:schema:v1:graph-overlay",
+  "title": "Epistemic Code-Graph Semantic Overlay",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generator"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "generator": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "community_briefs": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["community_id", "members_sha256", "summary"],
+        "properties": {
+          "community_id": { "type": "integer", "minimum": 0 },
+          "members_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 256 }
+        }
+      }
+    },
+    "edge_proposals": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "target",
+          "relation",
+          "confidence_score",
+          "source_file",
+          "line",
+          "file_content_hash",
+          "rationale"
+        ],
+        "properties": {
+          "source": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "target": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "relation": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "confidence_score": { "type": "number", "minimum": 0.1, "maximum": 0.75 },
+          "source_file": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "line": { "type": "integer", "minimum": 1 },
+          "file_content_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "rationale": { "type": "string", "minLength": 1, "maxLength": 256 }
+        }
+      }
+    }
+  }
+}

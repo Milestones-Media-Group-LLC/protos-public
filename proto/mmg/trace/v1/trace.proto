@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package mmg.trace.v1;
+
+// Normalized outcome of a terminal command recorded in a session trace.
+enum TerminalOutcome {
+  TERMINAL_OUTCOME_UNSPECIFIED = 0;
+  TERMINAL_OUTCOME_IN_PROGRESS = 1;
+  TERMINAL_OUTCOME_COMPLETED = 2;
+  TERMINAL_OUTCOME_FAILED = 3;
+  TERMINAL_OUTCOME_CANCELED = 4;
+}
+
+// Redacted terminal invocation event without user prompts or assistant prose.
+message TerminalEvent {
+  string session_id = 1;
+  string step_id = 2;
+  string command = 3;
+  TerminalOutcome outcome = 4;
+}
+
+// Redacted tool invocation event.
+message ToolEvent {
+  string session_id = 1;
+  string step_id = 2;
+  string tool = 3;
+  bool completed = 4;
+}
+
+// Token and cost accounting event for cache-aware ROI tracking.
+message UsageEvent {
+  string session_id = 1;
+  uint64 input_tokens = 2;
+  uint64 output_tokens = 3;
+  uint64 cache_input_tokens = 4;
+  uint64 cache_create_tokens = 5;
+  uint64 assist_tokens = 6;
+  double cost_usd = 7;
+}
+
+// Discriminated vendor-neutral session trace event.
+message TraceEvent {
+  oneof payload {
+    TerminalEvent terminal = 1;
+    ToolEvent tool = 2;
+    UsageEvent usage = 3;
+  }
+}
+
+// Aggregated usage summary for a single coding-agent session.
+message SessionSummary {
+  string session_id = 1;
+  string project_dir = 2;
+  uint32 model_usage_count = 3;
+  uint64 total_input_tokens = 4;
+  uint64 total_output_tokens = 5;
+  uint64 total_cache_input_tokens = 6;
+  uint64 total_cache_create_tokens = 7;
+  uint64 total_assist_tokens = 8;
+  double total_cost_usd = 9;
+}

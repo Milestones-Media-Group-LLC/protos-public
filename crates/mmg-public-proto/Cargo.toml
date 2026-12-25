@@ -1,0 +1,17 @@
+[package]
+name = "mmg-public-proto"
+description = "Zero-protoc pure-Rust Protobuf and Serde types for mmg.llm.v1, mmg.trace.v1, and mmg.graph.v1"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+publish.workspace = true
+
+[dependencies]
+prost = "0.14"
+serde = { version = "1.0", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1.0"
