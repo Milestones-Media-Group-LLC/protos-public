@@ -5,7 +5,9 @@
 pub mod graph;
 mod graph_adapter;
 mod graph_fingerprint;
+mod graph_fingerprint_textproto;
 pub mod llm;
+pub mod textproto;
 pub mod trace;
 
 /// Current schema version for `mmg.llm.v1.LlmRoutesConfig`.

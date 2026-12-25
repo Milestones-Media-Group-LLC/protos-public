@@ -77,6 +77,24 @@ message LanguageProfile {
   repeated string import_prefixes = 9;
 }
 
+// Processing tier in the Coarse -> Medium -> Fine layered signal cascade.
+enum SignalLayer {
+  SIGNAL_LAYER_UNSPECIFIED = 0;
+  SIGNAL_LAYER_COARSE = 1;
+  SIGNAL_LAYER_MEDIUM = 2;
+  SIGNAL_LAYER_FINE = 3;
+}
+
+// Targeted fine-grained discriminative tie-breaker evaluated when Medium fusion is close or conflicted.
+message TieBreakerRule {
+  string id = 1;
+  repeated string competitor_languages = 2;
+  repeated string required_patterns = 3;
+  repeated string any_patterns = 4;
+  repeated string forbidden_patterns = 5;
+  float boost = 6;
+}
+
 // Portable multi-vector fingerprint matrix and parser profile for a language or plugin.
 message LanguageFingerprint {
   uint32 schema_version = 1;
@@ -87,6 +105,7 @@ message LanguageFingerprint {
   repeated string shebang_interpreters = 6;
   repeated RidgeVector ridges = 7;
   LanguageProfile profile = 8;
+  repeated TieBreakerRule tie_breakers = 9;
 }
 
 // Diagnostic contribution of one ridge channel during signal fusion.
@@ -98,7 +117,7 @@ message RidgeScoreCard {
   float weighted_contribution = 5;
 }
 
-// Explainable output of Dempster-Shafer + precision-weighted multi-ridge signal fusion.
+// Explainable output of Coarse -> Medium -> Fine layered signal fusion.
 message SignalFusionResult {
   string language = 1;
   float belief = 2;
@@ -111,6 +130,10 @@ message SignalFusionResult {
   string runner_up_language = 9;
   float runner_up_score = 10;
   repeated RidgeScoreCard ridges = 11;
+  SignalLayer decided_layer = 12;
+  repeated SignalLayer layers_executed = 13;
+  repeated string applied_tie_breakers = 14;
+  string coarse_candidate = 15;
 }
 
 // Portable collection of language fingerprints for built-in or plugin registries.
