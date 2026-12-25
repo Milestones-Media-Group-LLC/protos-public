@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - name: Install protobuf compiler
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt, clippy
       - name: Verify proto syntax and descriptors
@@ -37,7 +37,16 @@ jobs:
             proto/mmg/trace/v1/trace.proto \
             proto/mmg/graph/v1/overlay.proto
       - name: Validate JSON Schemas parse cleanly
-        run: python3 -c 'import glob, json; [json.load(open(p)) for p in sorted(glob.glob("gen/jsonschema/*.schema.json"))]'
+        run: |
+          python3 -c '
+          import glob, json
+          paths = sorted(glob.glob("gen/jsonschema/*.schema.json"))
+          assert len(paths) == 3, f"expected 3 schemas, found {paths}"
+          for p in paths:
+              doc = json.load(open(p))
+              assert doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema", p
+              assert doc.get("$id", "").startswith("urn:mmg:schema:v1:"), p
+          '
       - name: Format check
         run: cargo fmt --all -- --check
       - name: Clippy (-D warnings)
