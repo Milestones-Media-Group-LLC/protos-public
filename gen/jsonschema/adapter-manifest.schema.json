@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mmg:schema:v1:adapter-manifest",
+  "title": "Code-Graph and Complexity Adapter Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "version", "runtime"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$" },
+    "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "contract_req": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "runtime": {
+      "enum": ["builtin-ast", "subprocess", "tree-sitter-query", "wasm", "generic-fallback"]
+    },
+    "priority": { "type": "integer", "minimum": 0, "maximum": 65535 },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 4,
+      "items": { "enum": ["graph", "complexity"] }
+    },
+    "extensions": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,15}$" }
+    },
+    "languages": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$" }
+    },
+    "command": { "type": "string", "maxLength": 256 },
+    "args": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "type": "string", "maxLength": 256 }
+    },
+    "pass_env": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]{0,63}$" }
+    },
+    "timeout_ms": { "type": "integer", "minimum": 100, "maximum": 60000 },
+    "max_output_bytes": { "type": "integer", "minimum": 1024, "maximum": 4194304 }
+  }
+}

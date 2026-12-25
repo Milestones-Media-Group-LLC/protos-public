@@ -314,4 +314,157 @@ fn protoc_compiles_and_decodes_prost_wire_bytes_when_available() {
     );
     assert!(graph_txt.contains("Core routing module"));
     assert!(graph_txt.contains("Dynamic dispatch binding"));
+
+    let manifest = sample_adapter_manifest();
+    let manifest_txt = protoc_decode(
+        &proto_root,
+        "mmg/graph/v1/adapter.proto",
+        "mmg.graph.v1.AdapterManifest",
+        &manifest.encode_to_vec(),
+    );
+    assert!(manifest_txt.contains("ADAPTER_RUNTIME_GENERIC_FALLBACK"));
+    assert!(manifest_txt.contains("ADAPTER_CAPABILITY_COMPLEXITY"));
+
+    let analysis = sample_file_analysis();
+    let analysis_txt = protoc_decode(
+        &proto_root,
+        "mmg/graph/v1/adapter.proto",
+        "mmg.graph.v1.FileAnalysis",
+        &analysis.encode_to_vec(),
+    );
+    assert!(analysis_txt.contains("NODE_KIND_FUNCTION"));
+    assert!(analysis_txt.contains("EDGE_CONFIDENCE_INFERRED"));
+    assert!(analysis_txt.contains("generic_fallback_parser"));
+}
+
+fn sample_adapter_manifest() -> mmg_public_proto::graph::v1::AdapterManifest {
+    use mmg_public_proto::graph::v1::{AdapterCapability, AdapterManifest, AdapterRuntime};
+    AdapterManifest {
+        schema_version: mmg_public_proto::ADAPTER_MANIFEST_SCHEMA_VERSION,
+        id: "extractor.generic.fallback".into(),
+        version: "0.1.0".into(),
+        contract_req: "^1.0".into(),
+        runtime: AdapterRuntime::GenericFallback as i32,
+        priority: 900,
+        capabilities: vec![
+            AdapterCapability::Graph as i32,
+            AdapterCapability::Complexity as i32,
+        ],
+        extensions: vec!["kt".into(), "java".into()],
+        languages: vec!["kotlin".into(), "java".into()],
+        command: String::new(),
+        args: vec![],
+        pass_env: vec![],
+        timeout_ms: 0,
+        max_output_bytes: 0,
+    }
+}
+
+fn sample_file_analysis() -> mmg_public_proto::graph::v1::FileAnalysis {
+    use mmg_public_proto::graph::v1::{
+        AdapterRuntime, CallableMetrics, EdgeKind, ExtractedEdge, ExtractedNode, FileAnalysis,
+        FileComplexityMetrics, NodeKind, PendingReference,
+    };
+    FileAnalysis {
+        source_file: "src/App.kt".into(),
+        language: "kotlin".into(),
+        content_hash: "c".repeat(64),
+        adapter_id: "extractor.generic.fallback".into(),
+        adapter_version: "0.1.0".into(),
+        mode: AdapterRuntime::GenericFallback as i32,
+        nodes: vec![ExtractedNode {
+            id: "sym:src/App.kt::main@1".into(),
+            label: "main".into(),
+            kind: NodeKind::Function as i32,
+            language: "kotlin".into(),
+            source_file: "src/App.kt".into(),
+            line: 1,
+            end_line: 4,
+            signature: String::new(),
+        }],
+        edges: vec![ExtractedEdge {
+            source: "file:src/App.kt".into(),
+            target: "sym:src/App.kt::main@1".into(),
+            relation: EdgeKind::Contains as i32,
+            confidence: EdgeConfidence::Inferred as i32,
+            confidence_score: 0.55,
+            source_file: "src/App.kt".into(),
+            line: 1,
+        }],
+        pending_refs: vec![PendingReference {
+            from_id: "file:src/App.kt".into(),
+            target_name: "kotlin.io".into(),
+            relation: EdgeKind::Imports as i32,
+            source_file: "src/App.kt".into(),
+            line: 1,
+        }],
+        unknown_edges: vec![UnknownEdgeMarker {
+            kind: "generic_fallback_parser".into(),
+            detail: "kotlin".into(),
+            line: 1,
+        }],
+        complexity: Some(FileComplexityMetrics {
+            language: "kotlin".into(),
+            mode: AdapterRuntime::GenericFallback as i32,
+            has_syntax_errors: false,
+            total_lines: 4,
+            code_lines: 4,
+            blank_lines: 0,
+            comment_lines: 0,
+            ast_nodes: 0,
+            max_ast_depth: 0,
+            imports_count: 1,
+            unwrap_or_panic_count: 0,
+            unwrap_first_line: 0,
+            banner_comment_lines: vec![],
+            empty_catch_lines: vec![],
+            single_method_interface_lines: vec![],
+            callables: vec![CallableMetrics {
+                line: 1,
+                span_lines: 4,
+                params: 1,
+                body_nonblank_lines: 2,
+                stmt_count: 1,
+                branch_complexity: 1,
+                max_control_nesting: 0,
+                call_count: 1,
+                is_concrete: true,
+                in_trait_or_interface: false,
+                in_test: false,
+            }],
+        }),
+    }
+}
+
+#[test]
+fn adapter_manifest_and_file_analysis_round_trip_prost_and_json() {
+    use mmg_public_proto::graph::v1::{AdapterManifest, FileAnalysis};
+    let manifest = sample_adapter_manifest();
+    assert_eq!(
+        AdapterManifest::decode(manifest.encode_to_vec().as_slice()).unwrap(),
+        manifest
+    );
+    let mval = serde_json::to_value(&manifest).unwrap();
+    assert_eq!(mval["runtime"], "generic-fallback");
+    assert_eq!(mval["capabilities"][0], "graph");
+    assert_eq!(mval["capabilities"][1], "complexity");
+    assert!(mval.get("timeout_ms").is_none());
+    assert_eq!(
+        serde_json::from_value::<AdapterManifest>(mval).unwrap(),
+        manifest
+    );
+
+    let analysis = sample_file_analysis();
+    assert_eq!(
+        FileAnalysis::decode(analysis.encode_to_vec().as_slice()).unwrap(),
+        analysis
+    );
+    let aval = serde_json::to_value(&analysis).unwrap();
+    assert_eq!(aval["mode"], "generic-fallback");
+    assert_eq!(aval["nodes"][0]["kind"], "function");
+    assert_eq!(aval["edges"][0]["confidence"], "INFERRED");
+    assert_eq!(
+        serde_json::from_value::<FileAnalysis>(aval).unwrap(),
+        analysis
+    );
 }
