@@ -71,6 +71,89 @@ pub enum ParamSyntaxStyle {
     Untyped = 4,
 }
 
+#[derive(
+    Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Enumeration, Serialize, Deserialize,
+)]
+#[serde(rename_all = "kebab-case")]
+#[repr(i32)]
+pub enum SignalLayer {
+    Unspecified = 0,
+    Coarse = 1,
+    Medium = 2,
+    Fine = 3,
+}
+
+macro_rules! proto_enum_names {
+    ($enum_ty:ident { $($variant:ident => $proto_name:literal),+ $(,)? }) => {
+        impl $enum_ty {
+            /// Canonical `.proto` / `.textproto` enum identifier.
+            pub const fn as_str_name(&self) -> &'static str {
+                match self {
+                    $(Self::$variant => $proto_name,)+
+                }
+            }
+
+            /// Parse a canonical `.proto` / `.textproto` enum identifier.
+            pub fn from_str_name(value: &str) -> Option<Self> {
+                match value {
+                    $($proto_name => Some(Self::$variant),)+
+                    _ => None,
+                }
+            }
+        }
+    };
+}
+
+proto_enum_names!(RidgeKind {
+    Unspecified => "RIDGE_KIND_UNSPECIFIED",
+    BoundaryPrior => "RIDGE_KIND_BOUNDARY_PRIOR",
+    LexicalKeywords => "RIDGE_KIND_LEXICAL_KEYWORDS",
+    OperatorBigrams => "RIDGE_KIND_OPERATOR_BIGRAMS",
+    StructuralGeometry => "RIDGE_KIND_STRUCTURAL_GEOMETRY",
+    DeclarationSyntax => "RIDGE_KIND_DECLARATION_SYNTAX",
+    ImportErrorIdioms => "RIDGE_KIND_IMPORT_ERROR_IDIOMS",
+    Custom => "RIDGE_KIND_CUSTOM",
+});
+
+proto_enum_names!(CommentStyle {
+    Unspecified => "COMMENT_STYLE_UNSPECIFIED",
+    CStyle => "COMMENT_STYLE_C_STYLE",
+    Hash => "COMMENT_STYLE_HASH",
+    DoubleDash => "COMMENT_STYLE_DOUBLE_DASH",
+    Xml => "COMMENT_STYLE_XML",
+});
+
+proto_enum_names!(StringDelimiterStyle {
+    Unspecified => "STRING_DELIMITER_STYLE_UNSPECIFIED",
+    DoubleAndSingle => "STRING_DELIMITER_STYLE_DOUBLE_AND_SINGLE",
+    DoubleWithCharSingle => "STRING_DELIMITER_STYLE_DOUBLE_WITH_CHAR_SINGLE",
+    TripleQuoted => "STRING_DELIMITER_STYLE_TRIPLE_QUOTED",
+    BacktickRaw => "STRING_DELIMITER_STYLE_BACKTICK_RAW",
+});
+
+proto_enum_names!(BlockDelimiterStyle {
+    Unspecified => "BLOCK_DELIMITER_STYLE_UNSPECIFIED",
+    Braces => "BLOCK_DELIMITER_STYLE_BRACES",
+    IndentColon => "BLOCK_DELIMITER_STYLE_INDENT_COLON",
+    KeywordEnd => "BLOCK_DELIMITER_STYLE_KEYWORD_END",
+    ShellFi => "BLOCK_DELIMITER_STYLE_SHELL_FI",
+});
+
+proto_enum_names!(ParamSyntaxStyle {
+    Unspecified => "PARAM_SYNTAX_STYLE_UNSPECIFIED",
+    NameColonType => "PARAM_SYNTAX_STYLE_NAME_COLON_TYPE",
+    TypeName => "PARAM_SYNTAX_STYLE_TYPE_NAME",
+    NameType => "PARAM_SYNTAX_STYLE_NAME_TYPE",
+    Untyped => "PARAM_SYNTAX_STYLE_UNTYPED",
+});
+
+proto_enum_names!(SignalLayer {
+    Unspecified => "SIGNAL_LAYER_UNSPECIFIED",
+    Coarse => "SIGNAL_LAYER_COARSE",
+    Medium => "SIGNAL_LAYER_MEDIUM",
+    Fine => "SIGNAL_LAYER_FINE",
+});
+
 fn is_zero_i32(v: &i32) -> bool {
     *v == 0
 }
@@ -104,6 +187,27 @@ fp_enum_serde!(serde_comment_style, CommentStyle);
 fp_enum_serde!(serde_string_style, StringDelimiterStyle);
 fp_enum_serde!(serde_block_style, BlockDelimiterStyle);
 fp_enum_serde!(serde_param_style, ParamSyntaxStyle);
+fp_enum_serde!(serde_signal_layer, SignalLayer);
+
+mod serde_signal_layers {
+    use super::SignalLayer;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub fn serialize<S: Serializer>(vals: &[i32], ser: S) -> Result<S::Ok, S::Error> {
+        let mut variants = Vec::with_capacity(vals.len());
+        for &v in vals {
+            let variant = SignalLayer::try_from(v)
+                .map_err(|_| serde::ser::Error::custom(format!("invalid enum value {v}")))?;
+            variants.push(variant);
+        }
+        variants.serialize(ser)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(de: D) -> Result<Vec<i32>, D::Error> {
+        let variants = Vec::<SignalLayer>::deserialize(de)?;
+        Ok(variants.into_iter().map(|v| v as i32).collect())
+    }
+}
 
 #[derive(Clone, PartialEq, Message, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -182,6 +286,28 @@ pub struct LanguageProfile {
 
 #[derive(Clone, PartialEq, Message, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct TieBreakerRule {
+    #[prost(string, tag = "1")]
+    pub id: String,
+    #[prost(string, repeated, tag = "2")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub competitor_languages: Vec<String>,
+    #[prost(string, repeated, tag = "3")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub required_patterns: Vec<String>,
+    #[prost(string, repeated, tag = "4")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub any_patterns: Vec<String>,
+    #[prost(string, repeated, tag = "5")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub forbidden_patterns: Vec<String>,
+    #[prost(float, tag = "6")]
+    #[serde(default)]
+    pub boost: f32,
+}
+
+#[derive(Clone, PartialEq, Message, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LanguageFingerprint {
     #[prost(uint32, tag = "1")]
     pub schema_version: u32,
@@ -205,6 +331,9 @@ pub struct LanguageFingerprint {
     #[prost(message, optional, tag = "8")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<LanguageProfile>,
+    #[prost(message, repeated, tag = "9")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tie_breakers: Vec<TieBreakerRule>,
 }
 
 #[derive(Clone, PartialEq, Message, Serialize, Deserialize)]
@@ -262,6 +391,26 @@ pub struct SignalFusionResult {
     #[prost(message, repeated, tag = "11")]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ridges: Vec<RidgeScoreCard>,
+    #[prost(enumeration = "SignalLayer", tag = "12")]
+    #[serde(
+        default,
+        skip_serializing_if = "is_zero_i32",
+        with = "serde_signal_layer"
+    )]
+    pub decided_layer: i32,
+    #[prost(enumeration = "SignalLayer", repeated, tag = "13")]
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        with = "serde_signal_layers"
+    )]
+    pub layers_executed: Vec<i32>,
+    #[prost(string, repeated, tag = "14")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub applied_tie_breakers: Vec<String>,
+    #[prost(string, tag = "15")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub coarse_candidate: String,
 }
 
 #[derive(Clone, PartialEq, Message, Serialize, Deserialize)]
