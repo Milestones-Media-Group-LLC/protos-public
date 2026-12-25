@@ -104,4 +104,6 @@ pub mod v1 {
         #[serde(default)]
         pub edge_proposals: Vec<SemanticEdgeProposal>,
     }
+
+    pub use crate::graph_adapter::*;
 }

@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod graph;
+mod graph_adapter;
 pub mod llm;
 pub mod trace;
 
@@ -10,3 +11,5 @@ pub mod trace;
 pub const LLM_ROUTES_VERSION: u32 = 1;
 /// Current schema version for `mmg.graph.v1.SemanticOverlay`.
 pub const GRAPH_OVERLAY_SCHEMA_VERSION: u32 = 1;
+/// Current schema version for `mmg.graph.v1.AdapterManifest`.
+pub const ADAPTER_MANIFEST_SCHEMA_VERSION: u32 = 1;

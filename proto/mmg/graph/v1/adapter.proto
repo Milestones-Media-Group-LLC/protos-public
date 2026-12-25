@@ -1,0 +1,163 @@
+syntax = "proto3";
+
+package mmg.graph.v1;
+
+import "mmg/graph/v1/overlay.proto";
+
+// Execution runtime backing a language or plugin syntax adapter.
+enum AdapterRuntime {
+  ADAPTER_RUNTIME_UNSPECIFIED = 0;
+  ADAPTER_RUNTIME_BUILTIN_AST = 1;
+  ADAPTER_RUNTIME_SUBPROCESS = 2;
+  ADAPTER_RUNTIME_TREE_SITTER_QUERY = 3;
+  ADAPTER_RUNTIME_WASM = 4;
+  ADAPTER_RUNTIME_GENERIC_FALLBACK = 5;
+}
+
+// Composable analysis facets an adapter can produce.
+enum AdapterCapability {
+  ADAPTER_CAPABILITY_UNSPECIFIED = 0;
+  ADAPTER_CAPABILITY_GRAPH = 1;
+  ADAPTER_CAPABILITY_COMPLEXITY = 2;
+}
+
+// Canonical code-graph node kinds emitted by file adapters.
+enum NodeKind {
+  NODE_KIND_UNSPECIFIED = 0;
+  NODE_KIND_FILE = 1;
+  NODE_KIND_MODULE = 2;
+  NODE_KIND_CLASS = 3;
+  NODE_KIND_STRUCT = 4;
+  NODE_KIND_ENUM = 5;
+  NODE_KIND_TRAIT = 6;
+  NODE_KIND_INTERFACE = 7;
+  NODE_KIND_FUNCTION = 8;
+  NODE_KIND_METHOD = 9;
+  NODE_KIND_MESSAGE = 10;
+  NODE_KIND_SERVICE = 11;
+  NODE_KIND_RPC = 12;
+  NODE_KIND_DOCUMENT = 13;
+  NODE_KIND_HEADING = 14;
+  NODE_KIND_CONFIG_KEY = 15;
+}
+
+// Canonical directed edge relations emitted by file adapters.
+enum EdgeKind {
+  EDGE_KIND_UNSPECIFIED = 0;
+  EDGE_KIND_CONTAINS = 1;
+  EDGE_KIND_IMPORTS = 2;
+  EDGE_KIND_CALLS = 3;
+  EDGE_KIND_INHERITS = 4;
+  EDGE_KIND_IMPLEMENTS = 5;
+  EDGE_KIND_REFERENCES = 6;
+  EDGE_KIND_DOCUMENTS = 7;
+}
+
+// Secret-free factory descriptor for instantiating a built-in, fallback, or plugin adapter.
+message AdapterManifest {
+  uint32 schema_version = 1;
+  string id = 2;
+  string version = 3;
+  string contract_req = 4;
+  AdapterRuntime runtime = 5;
+  uint32 priority = 6;
+  repeated AdapterCapability capabilities = 7;
+  repeated string extensions = 8;
+  repeated string languages = 9;
+  string command = 10;
+  repeated string args = 11;
+  repeated string pass_env = 12;
+  uint32 timeout_ms = 13;
+  uint32 max_output_bytes = 14;
+}
+
+// Privacy-preserving per-callable structural metrics (zero untrusted identifiers or snippets).
+message CallableMetrics {
+  uint32 line = 1;
+  uint32 span_lines = 2;
+  uint32 params = 3;
+  uint32 body_nonblank_lines = 4;
+  uint32 stmt_count = 5;
+  uint32 branch_complexity = 6;
+  uint32 max_control_nesting = 7;
+  uint32 call_count = 8;
+  bool is_concrete = 9;
+  bool in_trait_or_interface = 10;
+  bool in_test = 11;
+}
+
+// Privacy-preserving per-file structural complexity metrics for deterministic auditing.
+message FileComplexityMetrics {
+  string language = 1;
+  AdapterRuntime mode = 2;
+  bool has_syntax_errors = 3;
+  uint32 total_lines = 4;
+  uint32 code_lines = 5;
+  uint32 blank_lines = 6;
+  uint32 comment_lines = 7;
+  uint32 ast_nodes = 8;
+  uint32 max_ast_depth = 9;
+  uint32 imports_count = 10;
+  uint32 unwrap_or_panic_count = 11;
+  uint32 unwrap_first_line = 12;
+  repeated uint32 banner_comment_lines = 13;
+  repeated uint32 empty_catch_lines = 14;
+  repeated uint32 single_method_interface_lines = 15;
+  repeated CallableMetrics callables = 16;
+}
+
+// Extracted code-graph node emitted by a file adapter.
+message ExtractedNode {
+  string id = 1;
+  string label = 2;
+  NodeKind kind = 3;
+  string language = 4;
+  string source_file = 5;
+  uint32 line = 6;
+  uint32 end_line = 7;
+  string signature = 8;
+}
+
+// Provenance-tagged directed edge emitted by a file adapter.
+message ExtractedEdge {
+  string source = 1;
+  string target = 2;
+  EdgeKind relation = 3;
+  EdgeConfidence confidence = 4;
+  float confidence_score = 5;
+  string source_file = 6;
+  uint32 line = 7;
+}
+
+// Unresolved symbol or import reference linked globally by graph resolvers.
+message PendingReference {
+  string from_id = 1;
+  string target_name = 2;
+  EdgeKind relation = 3;
+  string source_file = 4;
+  uint32 line = 5;
+}
+
+// Input envelope delivered to a syntax adapter or external plugin.
+message FileAnalysisRequest {
+  string rel_path = 1;
+  string content_hash = 2;
+  string language_hint = 3;
+  string source_utf8 = 4;
+  repeated AdapterCapability requested = 5;
+}
+
+// Unified output emitted by every built-in, fallback, and plugin file adapter.
+message FileAnalysis {
+  string source_file = 1;
+  string language = 2;
+  string content_hash = 3;
+  string adapter_id = 4;
+  string adapter_version = 5;
+  AdapterRuntime mode = 6;
+  repeated ExtractedNode nodes = 7;
+  repeated ExtractedEdge edges = 8;
+  repeated PendingReference pending_refs = 9;
+  repeated UnknownEdgeMarker unknown_edges = 10;
+  FileComplexityMetrics complexity = 11;
+}

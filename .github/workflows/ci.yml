@@ -35,13 +35,14 @@ jobs:
             -I proto \
             proto/mmg/llm/v1/routes.proto \
             proto/mmg/trace/v1/trace.proto \
-            proto/mmg/graph/v1/overlay.proto
+            proto/mmg/graph/v1/overlay.proto \
+            proto/mmg/graph/v1/adapter.proto
       - name: Validate JSON Schemas parse cleanly
         run: |
           python3 -c '
           import glob, json
           paths = sorted(glob.glob("gen/jsonschema/*.schema.json"))
-          assert len(paths) == 3, f"expected 3 schemas, found {paths}"
+          assert len(paths) == 4, f"expected 4 schemas, found {paths}"
           for p in paths:
               doc = json.load(open(p))
               assert doc.get("$schema") == "https://json-schema.org/draft/2020-12/schema", p
