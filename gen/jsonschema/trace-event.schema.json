@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mmg:schema:v1:trace-event",
+  "title": "Canonical Session Trace Event",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "command", "outcome"],
+      "properties": {
+        "kind": { "const": "terminal" },
+        "session_id": { "type": "string", "maxLength": 128 },
+        "step_id": { "type": "string", "maxLength": 128 },
+        "command": { "type": "string", "maxLength": 1024 },
+        "outcome": { "enum": ["in_progress", "completed", "failed", "canceled"] }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "tool"],
+      "properties": {
+        "kind": { "const": "tool" },
+        "session_id": { "type": "string", "maxLength": 128 },
+        "step_id": { "type": "string", "maxLength": 128 },
+        "tool": { "type": "string", "maxLength": 128 },
+        "completed": { "type": "boolean" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "const": "usage" },
+        "session_id": { "type": "string", "maxLength": 128 },
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "cache_input_tokens": { "type": "integer", "minimum": 0 },
+        "cache_create_tokens": { "type": "integer", "minimum": 0 },
+        "assist_tokens": { "type": "integer", "minimum": 0 },
+        "cost_usd": { "type": "number", "minimum": 0 }
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+version: 1
+path_base: repository_root
+contracts:
+  - id: mmg_llm_v1
+    kind: protobuf
+    path: proto/mmg/llm/v1/routes.proto
+    schema: gen/jsonschema/llm-routes.schema.json
+    rust_module: mmg_public_proto::llm::v1
+  - id: mmg_trace_v1
+    kind: protobuf
+    path: proto/mmg/trace/v1/trace.proto
+    schema: gen/jsonschema/trace-event.schema.json
+    rust_module: mmg_public_proto::trace::v1
+  - id: mmg_graph_v1
+    kind: protobuf
+    path: proto/mmg/graph/v1/overlay.proto
+    schema: gen/jsonschema/graph-overlay.schema.json
+    rust_module: mmg_public_proto::graph::v1

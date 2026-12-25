@@ -1,0 +1,8 @@
+version: 1
+board_id: protos-public
+tasks:
+  - id: PP-001
+    title: Bootstrap public Protobuf contracts (mmg.llm.v1, mmg.trace.v1, mmg.graph.v1), zero-protoc Rust crate, and Draft 2020-12 JSON Schemas
+    status: DONE
+    owner: primary_agent
+    depends_on: []

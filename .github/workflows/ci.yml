@@ -1,0 +1,46 @@
+name: Public Contracts CI
+
+on:
+  pull_request:
+    branches: [integration, main]
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [integration, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install protobuf compiler
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Verify proto syntax and descriptors
+        run: |
+          protoc --descriptor_set_out=/tmp/protos-public.desc \
+            -I proto \
+            proto/mmg/llm/v1/routes.proto \
+            proto/mmg/trace/v1/trace.proto \
+            proto/mmg/graph/v1/overlay.proto
+      - name: Validate JSON Schemas parse cleanly
+        run: python3 -c 'import glob, json; [json.load(open(p)) for p in sorted(glob.glob("gen/jsonschema/*.schema.json"))]'
+      - name: Format check
+        run: cargo fmt --all -- --check
+      - name: Clippy (-D warnings)
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Workspace tests
+        run: cargo test --locked --workspace

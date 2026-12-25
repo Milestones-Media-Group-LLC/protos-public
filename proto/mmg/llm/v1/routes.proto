@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package mmg.llm.v1;
+
+// Supported LLM vendors for unified routing and session trace attribution.
+enum VendorKind {
+  VENDOR_KIND_UNSPECIFIED = 0;
+  VENDOR_KIND_ANTIGRAVITY = 1;
+  VENDOR_KIND_GROK = 2;
+  VENDOR_KIND_OPENAI = 3;
+  VENDOR_KIND_JUNIE = 4;
+  VENDOR_KIND_LOCAL_OPENAI_COMPAT = 5;
+  VENDOR_KIND_MCP_HOST = 6;
+}
+
+// Execution locality boundary for data-governance enforcement.
+enum Locality {
+  LOCALITY_UNSPECIFIED = 0;
+  LOCALITY_LOCAL = 1;
+  LOCALITY_CLOUD = 2;
+}
+
+// Invocation transport used to call a configured provider.
+enum TransportKind {
+  TRANSPORT_KIND_UNSPECIFIED = 0;
+  TRANSPORT_KIND_CLI = 1;
+  TRANSPORT_KIND_API = 2;
+  TRANSPORT_KIND_MCP_SAMPLING = 3;
+}
+
+// Capability tier used for cost-disciplined routing.
+enum ModelTier {
+  MODEL_TIER_UNSPECIFIED = 0;
+  MODEL_TIER_NANO = 1;
+  MODEL_TIER_FAST = 2;
+  MODEL_TIER_REASONING = 3;
+}
+
+// Highest data classification permitted to leave toward a provider.
+enum DataClass {
+  DATA_CLASS_UNSPECIFIED = 0;
+  DATA_CLASS_PUBLIC = 1;
+  DATA_CLASS_INTERNAL = 2;
+  DATA_CLASS_RESTRICTED = 3;
+}
+
+// Locality ordering and denial policy for a service capability route.
+enum LocalityPolicy {
+  LOCALITY_POLICY_UNSPECIFIED = 0;
+  LOCALITY_POLICY_LOCAL_ONLY = 1;
+  LOCALITY_POLICY_LOCAL_FIRST = 2;
+  LOCALITY_POLICY_CLOUD_ALLOWED = 3;
+}
+
+// Behavior when no provider is enabled, permitted, or within ROI budget.
+enum FallbackMode {
+  FALLBACK_MODE_UNSPECIFIED = 0;
+  FALLBACK_MODE_OFF = 1;
+  FALLBACK_MODE_DOSSIER_ONLY = 2;
+}
+
+// Secret-free provider descriptor in the unified LLM routing directory.
+message ProviderSpec {
+  string id = 1;
+  VendorKind vendor = 2;
+  Locality locality = 3;
+  TransportKind transport = 4;
+  ModelTier tier = 5;
+  DataClass max_classification = 6;
+  string command = 7;
+  repeated string args = 8;
+  repeated string pass_env = 9;
+  string base_url = 10;
+  string api_key_env = 11;
+  string model = 12;
+  uint32 timeout_ms = 13;
+  uint32 max_output_tokens = 14;
+}
+
+// Hard spending and friction gates enforced before invoking an LLM provider.
+message CircuitBreakerPolicy {
+  uint32 max_tokens_per_call = 1;
+  uint32 max_calls_per_turn = 2;
+  uint32 max_spend_ratio_bps = 3;
+  uint32 friction_session_threshold = 4;
+}
+
+// Allowlist entry governing which providers a service capability may invoke.
+message RouteRule {
+  string service = 1;
+  string capability = 2;
+  bool enabled = 3;
+  LocalityPolicy locality_policy = 4;
+  FallbackMode fallback_mode = 5;
+  repeated string allowed_providers = 6;
+  CircuitBreakerPolicy budget = 7;
+}
+
+// Top-level versioned unified LLM routing directory document.
+message LlmRoutesConfig {
+  uint32 routes_version = 1;
+  repeated ProviderSpec providers = 2;
+  repeated RouteRule routes = 3;
+}

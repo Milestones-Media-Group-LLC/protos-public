@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package mmg.graph.v1;
+
+// Epistemic provenance classification for code-graph edges.
+enum EdgeConfidence {
+  EDGE_CONFIDENCE_UNSPECIFIED = 0;
+  EDGE_CONFIDENCE_EXTRACTED = 1;
+  EDGE_CONFIDENCE_INFERRED = 2;
+  EDGE_CONFIDENCE_AMBIGUOUS = 3;
+}
+
+// Static resolvability classification for syntax-derived dependencies.
+enum EdgeCertainty {
+  EDGE_CERTAINTY_UNSPECIFIED = 0;
+  EDGE_CERTAINTY_EXACT = 1;
+  EDGE_CERTAINTY_UNKNOWN = 2;
+}
+
+// Explicit marker emitted when dynamic or reflective syntax may hide edges.
+message UnknownEdgeMarker {
+  string kind = 1;
+  string detail = 2;
+  uint32 line = 3;
+}
+
+// Content-addressed summary attached to a detected graph community.
+message CommunityBrief {
+  uint32 community_id = 1;
+  string members_sha256 = 2;
+  string summary = 3;
+}
+
+// Proposed semantic edge that must remain capped at INFERRED on admission.
+message SemanticEdgeProposal {
+  string source = 1;
+  string target = 2;
+  string relation = 3;
+  float confidence_score = 4;
+  string source_file = 5;
+  uint32 line = 6;
+  string file_content_hash = 7;
+  string rationale = 8;
+}
+
+// Overlay bundle carrying optional assisted community briefs and edge proposals.
+message SemanticOverlay {
+  uint32 schema_version = 1;
+  string generator = 2;
+  repeated CommunityBrief community_briefs = 3;
+  repeated SemanticEdgeProposal edge_proposals = 4;
+}
