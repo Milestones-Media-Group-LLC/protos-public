@@ -27,18 +27,36 @@ pub mod v1 {
         Canceled = 4,
     }
 
+    mod serde_terminal_outcome {
+        use super::TerminalOutcome;
+        use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+        pub fn serialize<S: Serializer>(val: &i32, ser: S) -> Result<S::Ok, S::Error> {
+            let variant = TerminalOutcome::try_from(*val).map_err(|_| {
+                serde::ser::Error::custom(format!("invalid TerminalOutcome value {val}"))
+            })?;
+            variant.serialize(ser)
+        }
+
+        pub fn deserialize<'de, D: Deserializer<'de>>(de: D) -> Result<i32, D::Error> {
+            let variant = TerminalOutcome::deserialize(de)?;
+            Ok(variant as i32)
+        }
+    }
+
     #[derive(Clone, PartialEq, Message, Serialize, Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct TerminalEvent {
         #[prost(string, tag = "1")]
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "String::is_empty")]
         pub session_id: String,
         #[prost(string, tag = "2")]
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "String::is_empty")]
         pub step_id: String,
         #[prost(string, tag = "3")]
         pub command: String,
         #[prost(enumeration = "TerminalOutcome", tag = "4")]
+        #[serde(with = "serde_terminal_outcome")]
         pub outcome: i32,
     }
 
@@ -46,10 +64,10 @@ pub mod v1 {
     #[serde(deny_unknown_fields)]
     pub struct ToolEvent {
         #[prost(string, tag = "1")]
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "String::is_empty")]
         pub session_id: String,
         #[prost(string, tag = "2")]
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "String::is_empty")]
         pub step_id: String,
         #[prost(string, tag = "3")]
         pub tool: String,
@@ -62,7 +80,7 @@ pub mod v1 {
     #[serde(deny_unknown_fields)]
     pub struct UsageEvent {
         #[prost(string, tag = "1")]
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "String::is_empty")]
         pub session_id: String,
         #[prost(uint64, tag = "2")]
         #[serde(default)]
@@ -85,7 +103,7 @@ pub mod v1 {
     }
 
     #[derive(Clone, PartialEq, Oneof, Serialize, Deserialize)]
-    #[serde(rename_all = "snake_case")]
+    #[serde(tag = "kind", rename_all = "snake_case")]
     pub enum TracePayload {
         #[prost(message, tag = "1")]
         Terminal(TerminalEvent),
@@ -96,9 +114,9 @@ pub mod v1 {
     }
 
     #[derive(Clone, PartialEq, Message, Serialize, Deserialize)]
-    #[serde(deny_unknown_fields)]
     pub struct TraceEvent {
         #[prost(oneof = "TracePayload", tags = "1, 2, 3")]
+        #[serde(flatten)]
         pub payload: Option<TracePayload>,
     }
 
