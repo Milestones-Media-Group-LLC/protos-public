@@ -4,6 +4,7 @@
 
 pub mod graph;
 mod graph_adapter;
+mod graph_fingerprint;
 pub mod llm;
 pub mod trace;
 
@@ -13,3 +14,5 @@ pub const LLM_ROUTES_VERSION: u32 = 1;
 pub const GRAPH_OVERLAY_SCHEMA_VERSION: u32 = 1;
 /// Current schema version for `mmg.graph.v1.AdapterManifest`.
 pub const ADAPTER_MANIFEST_SCHEMA_VERSION: u32 = 1;
+/// Current schema version for `mmg.graph.v1.LanguageFingerprint`.
+pub const LANGUAGE_FINGERPRINT_SCHEMA_VERSION: u32 = 1;
