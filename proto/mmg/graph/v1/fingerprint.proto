@@ -1,0 +1,120 @@
+syntax = "proto3";
+
+package mmg.graph.v1;
+
+// Independent signal channel ("ridge") in a multi-vector language fingerprint matrix.
+enum RidgeKind {
+  RIDGE_KIND_UNSPECIFIED = 0;
+  RIDGE_KIND_BOUNDARY_PRIOR = 1;
+  RIDGE_KIND_LEXICAL_KEYWORDS = 2;
+  RIDGE_KIND_OPERATOR_BIGRAMS = 3;
+  RIDGE_KIND_STRUCTURAL_GEOMETRY = 4;
+  RIDGE_KIND_DECLARATION_SYNTAX = 5;
+  RIDGE_KIND_IMPORT_ERROR_IDIOMS = 6;
+  RIDGE_KIND_CUSTOM = 7;
+}
+
+// Primary line/block comment syntax family used to parameterize generic lexers.
+enum CommentStyle {
+  COMMENT_STYLE_UNSPECIFIED = 0;
+  COMMENT_STYLE_C_STYLE = 1;
+  COMMENT_STYLE_HASH = 2;
+  COMMENT_STYLE_DOUBLE_DASH = 3;
+  COMMENT_STYLE_XML = 4;
+}
+
+// String/char literal quoting rules used to prevent false delimiter or keyword matches.
+enum StringDelimiterStyle {
+  STRING_DELIMITER_STYLE_UNSPECIFIED = 0;
+  STRING_DELIMITER_STYLE_DOUBLE_AND_SINGLE = 1;
+  STRING_DELIMITER_STYLE_DOUBLE_WITH_CHAR_SINGLE = 2;
+  STRING_DELIMITER_STYLE_TRIPLE_QUOTED = 3;
+  STRING_DELIMITER_STYLE_BACKTICK_RAW = 4;
+}
+
+// Primary scope/block closure topology of a programming language.
+enum BlockDelimiterStyle {
+  BLOCK_DELIMITER_STYLE_UNSPECIFIED = 0;
+  BLOCK_DELIMITER_STYLE_BRACES = 1;
+  BLOCK_DELIMITER_STYLE_INDENT_COLON = 2;
+  BLOCK_DELIMITER_STYLE_KEYWORD_END = 3;
+  BLOCK_DELIMITER_STYLE_SHELL_FI = 4;
+}
+
+// Canonical parameter declaration ordering in callable signatures.
+enum ParamSyntaxStyle {
+  PARAM_SYNTAX_STYLE_UNSPECIFIED = 0;
+  PARAM_SYNTAX_STYLE_NAME_COLON_TYPE = 1;
+  PARAM_SYNTAX_STYLE_TYPE_NAME = 2;
+  PARAM_SYNTAX_STYLE_NAME_TYPE = 3;
+  PARAM_SYNTAX_STYLE_UNTYPED = 4;
+}
+
+// Sparse weighted coordinate inside a normalized ridge vector.
+message RidgeFeature {
+  string key = 1;
+  float weight = 2;
+}
+
+// One orthogonal ridge vector belonging to a language fingerprint matrix.
+message RidgeVector {
+  RidgeKind kind = 1;
+  string custom_name = 2;
+  float precision_weight = 3;
+  repeated RidgeFeature features = 4;
+}
+
+// Declarative lexical/structural parser profile paired with a language fingerprint.
+message LanguageProfile {
+  CommentStyle comment_style = 1;
+  bool preprocessor_hash = 2;
+  StringDelimiterStyle string_style = 3;
+  BlockDelimiterStyle block_style = 4;
+  ParamSyntaxStyle param_style = 5;
+  repeated string catch_keywords = 6;
+  repeated string fn_keywords = 7;
+  repeated string type_keywords = 8;
+  repeated string import_prefixes = 9;
+}
+
+// Portable multi-vector fingerprint matrix and parser profile for a language or plugin.
+message LanguageFingerprint {
+  uint32 schema_version = 1;
+  string language = 2;
+  repeated string extensions = 3;
+  repeated string ambiguous_extensions = 4;
+  repeated string filenames = 5;
+  repeated string shebang_interpreters = 6;
+  repeated RidgeVector ridges = 7;
+  LanguageProfile profile = 8;
+}
+
+// Diagnostic contribution of one ridge channel during signal fusion.
+message RidgeScoreCard {
+  RidgeKind kind = 1;
+  string custom_name = 2;
+  float similarity = 3;
+  float observability = 4;
+  float weighted_contribution = 5;
+}
+
+// Explainable output of Dempster-Shafer + precision-weighted multi-ridge signal fusion.
+message SignalFusionResult {
+  string language = 1;
+  float belief = 2;
+  float plausibility = 3;
+  float conflict_k = 4;
+  float margin = 5;
+  uint32 quorum_count = 6;
+  uint32 active_ridges = 7;
+  bool abstained = 8;
+  string runner_up_language = 9;
+  float runner_up_score = 10;
+  repeated RidgeScoreCard ridges = 11;
+}
+
+// Portable collection of language fingerprints for built-in or plugin registries.
+message FingerprintBundle {
+  uint32 schema_version = 1;
+  repeated LanguageFingerprint fingerprints = 2;
+}

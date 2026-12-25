@@ -106,4 +106,5 @@ pub mod v1 {
     }
 
     pub use crate::graph_adapter::*;
+    pub use crate::graph_fingerprint::*;
 }
